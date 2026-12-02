@@ -2,6 +2,9 @@
 
 **MeshMind** is a multi-agent personal research, Hybrid RAG, and approval-gated productivity engine built on **LangGraph (`StateGraph`)**. It runs natively as a registered agent inside [**EdgeAnalyzer**](https://github.com/yatin-2001/edgeanalyzer) (`meshmind-edge`) across heterogeneous local hardware (Desktop RTX 3060 Supernode + Android Mobile Worker) with **zero cloud API cost**, and also ships a parallel **Cloud + Web UI** profile (`meshmind-cloud`) backed by OpenRouter and Langfuse Cloud.
 
+> **Companion Infrastructure Repository — [EdgeAnalyzer](https://github.com/Yatin-2001/EdgeAnalyzer)**
+> MeshMind intentionally decouples agent orchestration from model serving. **This repository (`meshmind`)** contains the complete 9-stage LangGraph orchestrator, Hybrid RAG engine, runtime skills, ACL/HITL guardrails, offline test suite, and standalone Cloud Web UI. **[EdgeAnalyzer](https://github.com/Yatin-2001/EdgeAnalyzer)** is the companion local inference mesh (Desktop Daemon + React Admin UI + Android Kotlin/GGUF Worker) used to run Track B (`meshmind-edge`) across local desktop GPU and mobile hardware.
+
 ## Architecture Overview
 
 MeshMind enforces a strict separation of concerns: **MeshMind** owns workflow orchestration, durable SQLite checkpointing, Hybrid RAG, runtime skills, and safety guardrails, while **EdgeAnalyzer** acts as a drop-in OpenAI-compatible inference gateway (`http://127.0.0.1:8080/v1`) scheduling models across local desktop and mobile devices.
