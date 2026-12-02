@@ -1,0 +1,11 @@
+[project]
+name = "meshmind-cloud"
+version = "1.0.0"
+description = "EdgeAnalyzer MVP-4 wrapper manifest for MeshMind Track A (OpenRouter + Langfuse Cloud)"
+requires-python = ">=3.12"
+dependencies = [
+    "meshmind",
+]
+
+[tool.uv.sources]
+meshmind = { path = "../..", package = false }

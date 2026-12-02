@@ -1,0 +1,26 @@
+{
+  "id": "meshmind-cloud",
+  "name": "MeshMind (Cloud OpenRouter)",
+  "version": "1.0.0",
+  "description": "Full-scale multi-agent research, Hybrid RAG & approval-gated productivity engine backed by OpenRouter and Langfuse Cloud.",
+  "runtime": {
+    "entrypoint": "cloud_adapter:build_agent",
+    "timeout_sec": 600
+  },
+  "inputs": [
+    {
+      "key": "brief",
+      "label": "Research / Assistant Request",
+      "type": "textarea",
+      "required": true
+    },
+    {
+      "key": "extra_kb_markdown",
+      "label": "Optional Inline Markdown Note (Ingested into KB)",
+      "type": "textarea",
+      "required": false
+    }
+  ],
+  "mounts": {},
+  "required_env": ["OPENROUTER_API_KEY"]
+}

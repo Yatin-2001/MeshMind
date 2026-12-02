@@ -1,0 +1,50 @@
+[
+  {
+    "id": "q1",
+    "query": "What is the VRAM and context window budget of the EdgeAnalyzer Desktop Supernode?",
+    "expected_doc_ids": ["edge_analyzer_architecture"],
+    "expected_facts": ["RTX 3060", "6 GB", "8192"]
+  },
+  {
+    "id": "q2",
+    "query": "What are the token and context limits for the OnePlus 15 Mobile Worker?",
+    "expected_doc_ids": ["edge_analyzer_architecture"],
+    "expected_facts": ["OnePlus 15", "4096", "2,200"]
+  },
+  {
+    "id": "q3",
+    "query": "Which HTTP headers does EdgeAnalyzer use for privacy and agent role routing?",
+    "expected_doc_ids": ["edge_analyzer_architecture"],
+    "expected_facts": ["x-edge-privacy", "local_only", "x-edge-agent-role"]
+  },
+  {
+    "id": "q4",
+    "query": "What are the five current limitations of EdgeAnalyzer?",
+    "expected_doc_ids": ["edge_analyzer_architecture"],
+    "expected_facts": ["Speculative Decoding", "Work-Stealing", "Prefix Caching"]
+  },
+  {
+    "id": "q5",
+    "query": "How does MeshMind combine FTS5 and vector search for personal knowledge retrieval?",
+    "expected_doc_ids": ["distributed_mesh_notes"],
+    "expected_facts": ["FTS5", "Reciprocal Rank Fusion", "k=60"]
+  },
+  {
+    "id": "q6",
+    "query": "How are write actions gated for human approval in MeshMind?",
+    "expected_doc_ids": ["distributed_mesh_notes"],
+    "expected_facts": ["interrupt()", "Knowledge Vault", "tasks.json"]
+  },
+  {
+    "id": "q7",
+    "query": "What are the MindSpace Vault file naming and calendar export conventions?",
+    "expected_doc_ids": ["distributed_mesh_notes"],
+    "expected_facts": ["thread_id", "RFC 5545", ".ics"]
+  },
+  {
+    "id": "q8",
+    "query": "What are the latency and Recall@K benchmark targets for the Cloud Track?",
+    "expected_doc_ids": ["distributed_mesh_notes"],
+    "expected_facts": ["18s", "Recall@6", "0.85"]
+  }
+]

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeshMind Cloud — Autonomous Research &amp; Productivity Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    body { background-color: #0b0f19; color: #e2e8f0; }
+    .prose h1 { font-size: 1.4rem; font-weight: 700; margin-top: 1rem; margin-bottom: 0.5rem; color: #f8fafc; }
+    .prose h2 { font-size: 1.15rem; font-weight: 600; margin-top: 0.9rem; margin-bottom: 0.4rem; color: #38bdf8; }
+    .prose h3 { font-size: 1rem; font-weight: 600; margin-top: 0.7rem; margin-bottom: 0.3rem; color: #cbd5e1; }
+    .prose p { margin-bottom: 0.6rem; line-height: 1.6; }
+    .prose ul { list-style-type: disc; padding-left: 1.4rem; margin-bottom: 0.6rem; }
+    .prose code { background: #1e293b; padding: 0.1rem 0.35rem; border-radius: 0.25rem; font-size: 0.85em; }
+  </style>
+</head>
+<body class="h-screen flex overflow-hidden font-sans">
+
+  <aside class="w-80 bg-slate-900 border-r border-slate-800 flex flex-col justify-between overflow-y-auto">
+    <div class="p-4 space-y-5">
+      <div>
+        <div class="flex items-center justify-between">
+          <h1 class="text-lg font-bold tracking-tight text-sky-400">MeshMind Cloud</h1>
+          <span class="text-xs px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-800">Track A</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-1">LangGraph Multi-Agent + Hybrid RAG + HITL</p>
+      </div>
+
+      <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3 space-y-2.5">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">OpenRouter Models</div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Supervisor / Synthesis / Judge</label>
+          <select id="supervisorModelSelect" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-xs text-slate-200"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Parallel Research / Worker</label>
+          <select id="workerModelSelect" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-xs text-slate-200"></select>
+        </div>
+      </div>
+
+      <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Knowledge Base (RAG)</span>
+          <button onclick="reindexKb()" class="text-[11px] text-sky-400 hover:underline">Reindex</button>
+        </div>
+
+        <label id="dropZone" class="flex flex-col items-center justify-center border border-dashed border-slate-700 hover:border-sky-500 rounded-lg p-3 cursor-pointer transition bg-slate-900/50">
+          <span class="text-xs text-slate-300 font-medium">+ Drop or select .md / .txt / .pdf</span>
+          <span id="uploadStatus" class="text-[11px] text-slate-400 mt-1">Auto-indexes into SQLite FTS5 + Vector</span>
+          <input id="kbFileInput" type="file" accept=".md,.txt,.pdf" class="hidden" onchange="uploadKbFile(this.files[0])" />
+        </label>
+
+        <ul id="kbDocList" class="space-y-1.5 max-h-44 overflow-y-auto text-xs"></ul>
+      </div>
+
+      <div>
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Checkpointed Threads</div>
+        <ul id="threadList" class="space-y-1 text-xs"></ul>
+      </div>
+    </div>
+  </aside>
+
+  <main class="flex-1 flex flex-col bg-slate-950 overflow-hidden">
+    <div id="chatScroll" class="flex-1 overflow-y-auto p-6 space-y-5">
+      <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 text-sm text-slate-300">
+        Ask MeshMind to research external topics, cross-reference your personal Knowledge Base, query stock prices or FX rates, or stage paper trades with explicit human approval.
+      </div>
+      <div id="timelineContainer" class="space-y-3"></div>
+      <div id="approvalContainer"></div>
+      <div id="reportContainer"></div>
+    </div>
+
+    <form onsubmit="startRun(event)" class="p-4 border-t border-slate-800 bg-slate-900 flex gap-3">
+      <input
+        id="queryInput"
+        type="text"
+        required
+        placeholder="e.g. Compare latest local AI agent patterns with my EdgeAnalyzer architecture..."
+        class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
+      />
+      <button
+        id="sendBtn"
+        type="submit"
+        class="bg-sky-600 hover:bg-sky-500 text-white font-medium px-5 py-2.5 rounded-lg text-sm transition"
+      >
+        Run MeshMind
+      </button>
+    </form>
+  </main>
+
+  <aside class="w-80 bg-slate-900 border-l border-slate-800 p-4 overflow-y-auto space-y-5">
+    <div>
+      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Per-Node Telemetry</h2>
+      <div class="overflow-x-auto border border-slate-800 rounded-lg">
+        <table class="w-full text-[11px] text-left">
+          <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="p-2">Node</th>
+              <th class="p-2 text-right">ms</th>
+              <th class="p-2 text-right">Tok</th>
+              <th class="p-2 text-right">USD</th>
+            </tr>
+          </thead>
+          <tbody id="telemetryBody" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Approved Deliverables</h2>
+      <ul id="artifactsList" class="space-y-2 text-xs text-slate-300">
+        <li class="text-slate-500 italic">No deliverables written yet.</li>
+      </ul>
+    </div>
+  </aside>
+
+<script>
+let activeThreadId = null;
+
+async function init() {
+  await loadModels();
+  await loadKbDocs();
+  await loadThreads();
+}
+
+async function loadModels() {
+  const res = await fetch('/api/models');
+  const data = await res.json();
+  const supSel = document.getElementById('supervisorModelSelect');
+  const wrkSel = document.getElementById('workerModelSelect');
+  supSel.innerHTML = '';
+  wrkSel.innerHTML = '';
+  for (const m of data.models) {
+    supSel.add(new Option(m.label, m.id, false, m.id === data.default_supervisor_model));
+    wrkSel.add(new Option(m.label, m.id, false, m.id === data.default_worker_model));
+  }
+}
+
+async function loadKbDocs() {
+  const res = await fetch('/api/kb/documents');
+  const data = await res.json();
+  const list = document.getElementById('kbDocList');
+  list.innerHTML = '';
+  if (!data.documents.length) {
+    list.innerHTML = '<li class="text-slate-500 italic">No documents indexed.</li>';
+    return;
+  }
+  for (const d of data.documents) {
+    const li = document.createElement('li');
+    li.className = 'flex items-center justify-between bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5';
+    li.innerHTML = `
+      <div class="truncate pr-2">
+        <div class="text-slate-200 font-medium truncate">${d.filename}</div>
+        <div class="text-[10px] text-slate-400">${d.chunk_count} chunks</div>
+      </div>
+      <button onclick="deleteKbDoc('${d.doc_id}')" class="text-rose-400 hover:text-rose-300 text-[11px]">Delete</button>
+    `;
+    list.appendChild(li);
+  }
+}
+
+async function uploadKbFile(file) {
+  if (!file) return;
+  const statusEl = document.getElementById('uploadStatus');
+  statusEl.textContent = `Uploading & indexing ${file.name}...`;
+  const fd = new FormData();
+  fd.append('file', file);
+  const res = await fetch('/api/kb/upload', { method: 'POST', body: fd });
+  const data = await res.json();
+  if (!res.ok) {
+    statusEl.textContent = `Error: ${data.detail || 'Upload failed'}`;
+    return;
+  }
+  statusEl.textContent = `${data.filename}: ${data.status} (${data.chunk_count} chunks)`;
+  await loadKbDocs();
+}
+
+async function reindexKb() {
+  const statusEl = document.getElementById('uploadStatus');
+  statusEl.textContent = 'Reindexing knowledge_base/...';
+  const res = await fetch('/api/kb/reindex', { method: 'POST' });
+  const data = await res.json();
+  statusEl.textContent = `Synced: indexed=${data.stats.indexed}, skipped=${data.stats.skipped}`;
+  await loadKbDocs();
+}
+
+async function deleteKbDoc(docId) {
+  await fetch(`/api/kb/documents/${encodeURIComponent(docId)}`, { method: 'DELETE' });
+  await loadKbDocs();
+}
+
+async function loadThreads() {
+  const res = await fetch('/api/threads');
+  const data = await res.json();
+  const list = document.getElementById('threadList');
+  list.innerHTML = '';
+  for (const t of data.threads) {
+    const li = document.createElement('li');
+    li.className = 'px-2.5 py-1.5 rounded bg-slate-950 border border-slate-800 flex justify-between items-center';
+    li.innerHTML = `<span class="truncate text-slate-300">${t.thread_id}</span><span class="text-[10px] text-sky-400">${t.status}</span>`;
+    list.appendChild(li);
+  }
+}
+
+function appendBadge(title, detail, color = 'sky') {
+  const container = document.getElementById('timelineContainer');
+  const div = document.createElement('div');
+  div.className = `border border-${color}-800/60 bg-slate-900/90 rounded-lg px-4 py-2.5 text-xs`;
+  div.innerHTML = `<span class="font-semibold text-${color}-400">${title}</span> <span class="text-slate-300 ml-2">${detail}</span>`;
+  container.appendChild(div);
+}
+
+function updateTelemetry(rows) {
+  const body = document.getElementById('telemetryBody');
+  for (const r of rows || []) {
+    const tr = document.createElement('tr');
+    const tok = (r.prompt_tokens || 0) + (r.completion_tokens || 0);
+    const cost = r.estimated_cost_usd != null ? `$${Number(r.estimated_cost_usd).toFixed(4)}` : '-';
+    tr.innerHTML = `
+      <td class="p-2 text-slate-200 truncate max-w-[110px]">${r.node}</td>
+      <td class="p-2 text-right text-slate-400">${r.latency_ms}</td>
+      <td class="p-2 text-right text-slate-300">${tok}</td>
+      <td class="p-2 text-right text-emerald-400">${cost}</td>
+    `;
+    body.appendChild(tr);
+  }
+}
+
+function renderApprovalCard(payload) {
+  const container = document.getElementById('approvalContainer');
+  const simBanner = payload.used_simulated_data
+    ? `<div class="bg-amber-950/80 border border-amber-600 text-amber-200 text-xs rounded-lg p-3 mb-3">
+         <strong>Warning:</strong> This draft incorporates <code>[SIMULATED]</code> offline market/FX data.
+       </div>`
+    : '';
+
+  const actionsHtml = (payload.proposed_actions || []).map(a => {
+    const checked = a.requires_explicit_approval ? '' : 'checked';
+    const badge = a.requires_explicit_approval
+      ? '<span class="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-amber-900 text-amber-200">State-Changing</span>'
+      : '<span class="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Deliverable</span>';
+    return `
+      <label class="flex items-start gap-2.5 p-2 rounded bg-slate-950 border border-slate-800 cursor-pointer">
+        <input type="checkbox" name="approvedAction" value="${a.action_id}" ${checked} class="mt-0.5 accent-sky-500" />
+        <span class="text-xs text-slate-200">${a.label}${badge}</span>
+      </label>
+    `;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="border border-amber-500/60 bg-slate-900 rounded-xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-amber-300">Human-in-the-Loop Approval Gate</h3>
+        <span class="text-xs text-slate-400">Groundedness Score: <strong class="text-slate-200">${payload.score}/10</strong></span>
+      </div>
+      ${simBanner}
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Report Title (Editable)</label>
+        <input id="editReportTitle" type="text" value="${(payload.report_title || '').replace(/"/g, '&quot;')}"
+          class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-xs text-slate-100" />
+      </div>
+      <div class="space-y-2">
+        <div class="text-xs font-semibold text-slate-300">Select Actions to Execute:</div>
+        ${actionsHtml}
+      </div>
+      <div class="flex gap-3 pt-1">
+        <button onclick="submitApproval(false)" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+          Approve Selected
+        </button>
+        <button onclick="submitApproval(true)" class="bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+          Reject All
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+async function submitApproval(rejectAll) {
+  if (!activeThreadId) return;
+  const checked = Array.from(document.querySelectorAll('input[name="approvedAction"]:checked')).map(el => el.value);
+  const editedTitle = document.getElementById('editReportTitle')?.value || null;
+  document.getElementById('approvalContainer').innerHTML =
+    '<div class="text-xs text-slate-400 italic">Resuming workflow...</div>';
+
+  await fetch(`/api/chat/resume/${encodeURIComponent(activeThreadId)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      approved_action_ids: rejectAll ? [] : checked,
+      edited_title: editedTitle,
+      reject_all: rejectAll,
+    }),
+  });
+  subscribeSse(activeThreadId);
+}
+
+function subscribeSse(threadId) {
+  const es = new EventSource(`/api/chat/stream/${encodeURIComponent(threadId)}`);
+  es.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === 'node_update') {
+      const d = msg.data || {};
+      if (d.execution_log) updateTelemetry(d.execution_log);
+      if (msg.node === 'supervisor_plan') {
+        appendBadge('Supervisor Plan', `research=${(d.research_queries||[]).length}, kb=${(d.kb_queries||[]).length}, skills=${(d.skill_calls||[]).length}`);
+      } else if (msg.node === 'barrier_join') {
+        const cs = d.context_stats || {};
+        appendBadge('Barrier Join', `KB ${cs.kb_tokens||0} tok | Research ${cs.research_tokens||0} tok | Skills ${cs.skills_tokens||0} tok`, 'indigo');
+      } else if (msg.node === 'synthesis_and_verify_agent') {
+        const vr = d.verification_report || {};
+        appendBadge('Synthesis & Citation Audit', `Score ${vr.score}/10 | Valid cites: ${(vr.valid_citations||[]).length}`, 'amber');
+      }
+    } else if (msg.type === 'interrupt') {
+      renderApprovalCard(msg.payload || {});
+      loadThreads();
+      es.close();
+    } else if (msg.type === 'completed') {
+      document.getElementById('approvalContainer').innerHTML = '';
+      if (msg.draft_report) {
+        document.getElementById('reportContainer').innerHTML = `
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 prose max-w-none">
+            ${marked.parse(msg.draft_report)}
+          </div>
+        `;
+      }
+      const artList = document.getElementById('artifactsList');
+      if (msg.executed_actions && msg.executed_actions.length) {
+        artList.innerHTML = msg.executed_actions.map(a => {
+          const link = a.path ? `<a class="text-sky-400 hover:underline" href="/api/artifacts/download?path=${encodeURIComponent(a.path)}" target="_blank">${a.type}</a>` : a.type;
+          return `<li class="bg-slate-950 border border-slate-800 rounded p-2">${link} <span class="text-emerald-400">(${a.status})</span></li>`;
+        }).join('');
+      }
+      loadThreads();
+      es.close();
+    } else if (msg.type === 'error') {
+      appendBadge('Error', msg.error || 'Unknown error', 'rose');
+      es.close();
+    }
+  };
+}
+
+async function startRun(e) {
+  e.preventDefault();
+  const query = document.getElementById('queryInput').value.trim();
+  if (!query) return;
+  document.getElementById('timelineContainer').innerHTML = '';
+  document.getElementById('approvalContainer').innerHTML = '';
+  document.getElementById('reportContainer').innerHTML = '';
+  document.getElementById('telemetryBody').innerHTML = '';
+
+  const sup = document.getElementById('supervisorModelSelect').value;
+  const wrk = document.getElementById('workerModelSelect').value;
+
+  const res = await fetch('/api/chat/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, supervisor_model: sup, worker_model: wrk }),
+  });
+  const data = await res.json();
+  activeThreadId = data.thread_id;
+  appendBadge('Started Run', `thread_id=${activeThreadId}`, 'emerald');
+  await loadThreads();
+  subscribeSse(activeThreadId);
+}
+
+init();
+</script>
+</body>
+</html>

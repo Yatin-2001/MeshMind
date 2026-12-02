@@ -1,0 +1,1 @@
+Target latency for EdgeAnalyzer v4 is under 250ms TTFT with prefix caching enabled.

@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+data/
+outputs/vault/
+outputs/actions/
+outputs/telemetry.jsonl
+outputs/eval_report.*
+.edge_runs/
+.pytest_cache/
+.vscode/

@@ -1,0 +1,47 @@
+{
+  "id": "meshmind-edge",
+  "name": "MeshMind (Edge Local Mesh)",
+  "version": "1.0.0",
+  "description": "Local-first multi-agent research, Hybrid RAG & approval-gated productivity engine running natively on EdgeAnalyzer Mesh (mesh/supervisor + mesh/worker).",
+  "runtime": {
+    "entrypoint": "edge_adapter:build_agent",
+    "timeout_sec": 900
+  },
+  "inputs": [
+    {
+      "key": "brief",
+      "label": "Research / Assistant Request",
+      "type": "textarea",
+      "required": true,
+      "placeholder": "e.g. Summarize EdgeAnalyzer limitations from my KB and check NVDA stock price"
+    },
+    {
+      "key": "routing_mode",
+      "label": "Mesh Routing Mode",
+      "type": "select",
+      "options": ["hybrid", "auto", "supervisor_only"],
+      "default": "hybrid"
+    },
+    {
+      "key": "extra_kb_title",
+      "label": "Optional KB Note Filename (e.g. demo_notes.md)",
+      "type": "string",
+      "required": false,
+      "placeholder": "demo_notes.md"
+    },
+    {
+      "key": "extra_kb_markdown",
+      "label": "Optional KB Note Content (Auto-indexed into RAG)",
+      "type": "textarea",
+      "required": false
+    },
+    {
+      "key": "approve_trades",
+      "label": "Allow Paper-Trade Execution on Approval",
+      "type": "boolean",
+      "default": false
+    }
+  ],
+  "mounts": {},
+  "required_env": []
+}
