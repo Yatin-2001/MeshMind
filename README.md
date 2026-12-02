@@ -7,27 +7,28 @@
 MeshMind enforces a strict separation of concerns: **MeshMind** owns workflow orchestration, durable SQLite checkpointing, Hybrid RAG, runtime skills, and safety guardrails, while **EdgeAnalyzer** acts as a drop-in OpenAI-compatible inference gateway (`http://127.0.0.1:8080/v1`) scheduling models across local desktop and mobile devices.
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": true, "nodeSpacing": 60, "rankSpacing": 70}, "themeVariables": {"fontSize": "16px"}}}%%
 flowchart TD
-    START([START]) --> KB_IDX["1. ensure_kb_indexed<br/>Incremental SHA-256 + CPU ONNX"]
-    KB_IDX --> PLAN["2. supervisor_plan<br/>Structured Plan + Deterministic Hardening"]
+    START([START]) --> KB_IDX["1. ensure_kb_<br/>indexed<br/>Incremental<br/>SHA-256<br/>CPU ONNX"]
+    KB_IDX --> PLAN["2. supervisor_<br/>plan<br/>Structured Plan<br/>Deterministic<br/>Hardening"]
 
-    PLAN -->|"Parallel Send() Fan-Out"| RES["3a. research_agent<br/>Tavily Search + Mobile Worker"]
-    PLAN -->|"Parallel Send() Fan-Out"| KNOW["3b. knowledge_agent<br/>SQLite FTS5 + Cosine RRF"]
-    PLAN -->|"Parallel Send() Fan-Out"| SKILL["3c. skill_agent<br/>Runtime-Discovered Plugins"]
+    PLAN -->|"Parallel fan-out"| RES["3a. research_<br/>agent<br/>Tavily Search<br/>Mobile Worker"]
+    PLAN -->|"Parallel fan-out"| KNOW["3b. knowledge_<br/>agent<br/>SQLite FTS5<br/>Cosine RRF"]
+    PLAN -->|"Parallel fan-out"| SKILL["3c. skill_<br/>agent<br/>Runtime-<br/>Discovered<br/>Plugins"]
 
-    RES --> JOIN["4. barrier_join<br/>Deduplication + Context Stats"]
+    RES --> JOIN["4. barrier_<br/>join<br/>Deduplication<br/>Context Stats"]
     KNOW --> JOIN
     SKILL --> JOIN
 
-    JOIN --> ANALYZE["5. analysis_agent<br/>Bounded Category Truncation"]
-    ANALYZE --> SYNTH["6. synthesis_and_verify_agent<br/>Markdown Draft + Citation Audit + Judge"]
+    JOIN --> ANALYZE["5. analysis_<br/>agent<br/>Bounded Category<br/>Truncation"]
+    ANALYZE --> SYNTH["6. synthesis_<br/>and_verify_<br/>agent<br/>Markdown Draft<br/>Citation Audit<br/>Judge"]
 
-    SYNTH -->|"Score < Threshold & Within Token Ceiling"| PLAN
-    SYNTH -->|"Verified (writes draft_preview.md)"| HITL["7. human_approval_gate<br/>LangGraph interrupt()"]
+    SYNTH -->|"Below threshold<br/>within token ceiling"| PLAN
+    SYNTH -->|"Verified<br/>writes draft_preview.md"| HITL["7. human_<br/>approval_gate<br/>LangGraph<br/>interrupt()"]
 
-    HITL -->|"Reject + 'revise: <feedback>'"| PLAN
-    HITL -->|"Approved"| ACT["8. action_agent<br/>WriteAccessGate ACLs + Ledger Commit"]
-    HITL -->|"Rejected (no revise prefix)"| END([END])
+    HITL -->|"Reject with<br/>revise: feedback"| PLAN
+    HITL -->|"Approved"| ACT["8. action_<br/>agent<br/>WriteAccessGate<br/>ACLs<br/>Ledger Commit"]
+    HITL -->|"Rejected without<br/>revise prefix"| END([END])
     ACT --> END
 ```
 
