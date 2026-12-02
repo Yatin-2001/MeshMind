@@ -178,6 +178,9 @@ def build_chat_model(
         base_headers["x-edge-requires-structured-output"] = "true"
 
     max_tokens = profile.max_tokens_worker if is_worker else profile.max_tokens_supervisor
+    extra_body = (
+        {"reasoning": {"effort": "low"}} if profile.track_name == "cloud" else None
+    )
 
     return ChatOpenAI(
         model=model_map[role],
@@ -189,4 +192,5 @@ def build_chat_model(
         max_retries=profile.max_retries,
         use_responses_api=False,
         default_headers=base_headers or None,
+        extra_body=extra_body,
     )

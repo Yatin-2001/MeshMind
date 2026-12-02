@@ -118,6 +118,8 @@
 
 <script>
 let activeThreadId = null;
+let activeEventSource = null;
+let lastEventIndex = 0;
 
 async function init() {
   await loadModels();
@@ -293,12 +295,24 @@ async function submitApproval(rejectAll) {
       reject_all: rejectAll,
     }),
   });
-  subscribeSse(activeThreadId);
+  subscribeSse(activeThreadId, lastEventIndex);
 }
 
-function subscribeSse(threadId) {
-  const es = new EventSource(`/api/chat/stream/${encodeURIComponent(threadId)}`);
+function subscribeSse(threadId, afterIndex = 0) {
+  if (activeEventSource) {
+    activeEventSource.close();
+    activeEventSource = null;
+  }
+
+  const es = new EventSource(`/api/chat/stream/${encodeURIComponent(threadId)}?after=${afterIndex}`);
+  activeEventSource = es;
+
   es.onmessage = (ev) => {
+    if (ev.lastEventId) {
+      const parsedId = parseInt(ev.lastEventId, 10);
+      if (!Number.isNaN(parsedId)) lastEventIndex = Math.max(lastEventIndex, parsedId);
+    }
+
     const msg = JSON.parse(ev.data);
     if (msg.type === 'node_update') {
       const d = msg.data || {};
@@ -316,6 +330,7 @@ function subscribeSse(threadId) {
       renderApprovalCard(msg.payload || {});
       loadThreads();
       es.close();
+      if (activeEventSource === es) activeEventSource = null;
     } else if (msg.type === 'completed') {
       document.getElementById('approvalContainer').innerHTML = '';
       if (msg.draft_report) {
@@ -334,10 +349,17 @@ function subscribeSse(threadId) {
       }
       loadThreads();
       es.close();
+      if (activeEventSource === es) activeEventSource = null;
     } else if (msg.type === 'error') {
       appendBadge('Error', msg.error || 'Unknown error', 'rose');
       es.close();
+      if (activeEventSource === es) activeEventSource = null;
     }
+  };
+
+  es.onerror = () => {
+    es.close();
+    if (activeEventSource === es) activeEventSource = null;
   };
 }
 
@@ -349,6 +371,8 @@ async function startRun(e) {
   document.getElementById('approvalContainer').innerHTML = '';
   document.getElementById('reportContainer').innerHTML = '';
   document.getElementById('telemetryBody').innerHTML = '';
+  document.getElementById('artifactsList').innerHTML = '<li class="text-slate-500 italic">No deliverables written yet.</li>';
+  lastEventIndex = 0;
 
   const sup = document.getElementById('supervisorModelSelect').value;
   const wrk = document.getElementById('workerModelSelect').value;
@@ -362,7 +386,7 @@ async function startRun(e) {
   activeThreadId = data.thread_id;
   appendBadge('Started Run', `thread_id=${activeThreadId}`, 'emerald');
   await loadThreads();
-  subscribeSse(activeThreadId);
+  subscribeSse(activeThreadId, 0);
 }
 
 init();

@@ -41,6 +41,36 @@ AVAILABLE_CLOUD_MODELS: list[dict[str, Any]] = [
         "price_per_1k_prompt": 0.00035,
         "price_per_1k_completion": 0.00040,
     },
+    {
+        "id": "openrouter/free",
+        "label": "OpenRouter Free Router (Auto — Structured Outputs)",
+        "price_per_1k_prompt": 0.0,
+        "price_per_1k_completion": 0.0,
+    },
+    {
+        "id": "google/gemma-4-26b-a4b-it:free",
+        "label": "Gemma 4 26B A4B (Free — Fast & Structured)",
+        "price_per_1k_prompt": 0.0,
+        "price_per_1k_completion": 0.0,
+    },
+    {
+        "id": "google/gemma-4-31b-it:free",
+        "label": "Gemma 4 31B IT (Free — Strong Synthesis)",
+        "price_per_1k_prompt": 0.0,
+        "price_per_1k_completion": 0.0,
+    },
+    {
+        "id": "nvidia/nemotron-3.5-lightning:free",
+        "label": "Nemotron 3.5 Lightning (Free — 1M Context)",
+        "price_per_1k_prompt": 0.0,
+        "price_per_1k_completion": 0.0,
+    },
+    {
+        "id": "liquid/lfm-3-1.7b:free",
+        "label": "LFM3 1.7B (Free — Compact Worker)",
+        "price_per_1k_prompt": 0.0,
+        "price_per_1k_completion": 0.0,
+    }
 ]
 
 
@@ -124,8 +154,8 @@ def get_cloud_profile(
         chunk_size_chars=350,
         chunk_overlap_chars=50,
         category_char_caps={"kb": 12000, "research": 12000, "skills": 6000},
-        max_tokens_supervisor=2500,
-        max_tokens_worker=1200,
+        max_tokens_supervisor=6000,
+        max_tokens_worker=3000,
         max_tokens_per_turn=None,
         strict_turn_budget=False,
         total_token_ceiling=150000,

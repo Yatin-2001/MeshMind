@@ -86,15 +86,17 @@ def create_app(
             require_api_key=False,
         )
 
-    thread_queues: dict[str, list[asyncio.Queue[dict[str, Any]]]] = {}
+    thread_queues: dict[str, list[asyncio.Queue[tuple[int, dict[str, Any]]]]] = {}
     thread_history: dict[str, list[dict[str, Any]]] = {}
     thread_meta: dict[str, dict[str, Any]] = {}
     thread_models: dict[str, tuple[str | None, str | None]] = {}
 
     def _publish(thread_id: str, event: dict[str, Any]) -> None:
-        thread_history.setdefault(thread_id, []).append(event)
+        hist = thread_history.setdefault(thread_id, [])
+        idx = len(hist)
+        hist.append(event)
         for q in thread_queues.get(thread_id, []):
-            q.put_nowait(event)
+            q.put_nowait((idx, event))
 
     async def _drive_graph(
         thread_id: str,
@@ -273,26 +275,37 @@ def create_app(
         return {"thread_id": tid, "status": "running"}
 
     @app.get("/api/chat/stream/{thread_id}")
-    async def stream_chat(thread_id: str) -> StreamingResponse:
+    async def stream_chat(thread_id: str, after: int = 0) -> StreamingResponse:
         async def event_generator():
-            q: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+            q: asyncio.Queue[tuple[int, dict[str, Any]]] = asyncio.Queue()
             thread_queues.setdefault(thread_id, []).append(q)
             try:
-                for past in list(thread_history.get(thread_id, [])):
-                    yield f"data: {json.dumps(past, default=str)}\n\n"
+                history = list(thread_history.get(thread_id, []))
+                cursor = max(0, after)
+                for idx in range(cursor, len(history)):
+                    past = history[idx]
+                    yield f"id: {idx + 1}\ndata: {json.dumps(past, default=str)}\n\n"
+                    cursor = idx + 1
                     if past.get("type") in {"completed", "error"}:
                         return
 
                 while True:
-                    evt = await q.get()
-                    yield f"data: {json.dumps(evt, default=str)}\n\n"
+                    idx, evt = await q.get()
+                    if idx < cursor:
+                        continue
+                    yield f"id: {idx + 1}\ndata: {json.dumps(evt, default=str)}\n\n"
+                    cursor = idx + 1
                     if evt.get("type") in {"completed", "error"}:
                         break
             finally:
                 if thread_id in thread_queues and q in thread_queues[thread_id]:
                     thread_queues[thread_id].remove(q)
 
-        return StreamingResponse(event_generator(), media_type="text/event-stream")
+        return StreamingResponse(
+            event_generator(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     @app.post("/api/chat/resume/{thread_id}")
     async def resume_chat(thread_id: str, req: ResumeChatRequest) -> dict[str, Any]:
